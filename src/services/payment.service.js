@@ -1,0 +1,125 @@
+const crypto = require("crypto");
+const prisma = require("../config/prisma");
+const paymentRepository = require("../repositories/payment.repository");
+const reservationRepository = require("../repositories/reservation.repository");
+const auditLogService = require("./auditLog.service");
+const generateTicketNumber = require("../utils/generateTicketNumber");
+const ApiError = require("../utils/ApiError");
+
+const transactionNumber = () =>
+  `TXN-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+
+const pay = async ({ userId, reservationId, paymentMethod }) => {
+  const reservation = await reservationRepository.findById(reservationId);
+  if (!reservation) throw new ApiError(404, "Rezervasyon bulunamadi.");
+  if (reservation.userId !== userId)
+    throw new ApiError(403, "Bu rezervasyon icin odeme yapamazsiniz.");
+  if (reservation.status !== "PENDING")
+    throw new ApiError(
+      400,
+      "Odeme yalnizca PENDING rezervasyon icin yapilabilir.",
+    );
+  if (reservation.expireDate < new Date())
+    throw new ApiError(400, "Rezervasyon suresi dolmus.");
+
+  const existingPayment =
+    await paymentRepository.findSuccessfulByReservation(reservationId);
+  if (existingPayment) throw new ApiError(409, "Bu rezervasyon zaten odenmis.");
+
+  const amount =
+    Number(reservation.flight.basePrice) * reservation.passengers.length;
+
+  return prisma.$transaction(async (tx) => {
+    const payment = await tx.payment.create({
+      data: {
+        reservationId,
+        amount,
+        paymentMethod,
+        status: "SUCCESSFUL",
+        transactionNumber: transactionNumber(),
+      },
+    });
+
+    await tx.reservation.update({
+      where: { id: reservationId },
+      data: { status: "PAID" },
+    });
+
+    const tickets = [];
+    for (const passenger of reservation.passengers) {
+      const ticket = await tx.ticket.create({
+        data: {
+          ticketNumber: generateTicketNumber(),
+          userId,
+          flightId: reservation.flightId,
+          reservationId: reservation.id,
+          passengerFirstName: passenger.firstName,
+          passengerLastName: passenger.lastName,
+          price: reservation.flight.basePrice,
+        },
+      });
+      tickets.push(ticket);
+    }
+
+    await tx.notification.create({
+      data: {
+        userId,
+        title: "Odeme basarili",
+        message: `${reservation.reservationCode} kodlu rezervasyonunuz odendi ve biletleriniz olusturuldu.`,
+        type: "PAYMENT_SUCCESSFUL",
+      },
+    });
+
+    await tx.notification.createMany({
+      data: tickets.map((ticket) => ({
+        userId,
+        title: "Bilet olusturuldu",
+        message: `${ticket.ticketNumber} numarali biletiniz olusturuldu.`,
+        type: "TICKET_CREATED",
+      })),
+    });
+
+    return { payment, tickets };
+  });
+};
+
+const findAll = () => paymentRepository.findAll();
+
+const refund = async ({ reservationId, adminId }) => {
+  const reservation = await reservationRepository.findById(reservationId);
+  if (!reservation) throw new ApiError(404, "Rezervasyon bulunamadi.");
+  const successful =
+    await paymentRepository.findSuccessfulByReservation(reservationId);
+  if (!successful) throw new ApiError(404, "Basarili odeme bulunamadi.");
+
+  await prisma.$transaction(async (tx) => {
+    await tx.payment.updateMany({
+      where: { reservationId, status: "SUCCESSFUL" },
+      data: { status: "REFUNDED" },
+    });
+    await tx.ticket.updateMany({
+      where: { reservationId, status: "ACTIVE" },
+      data: { status: "REFUNDED" },
+    });
+    await tx.reservation.update({
+      where: { id: reservationId },
+      data: { status: "CANCELLED" },
+    });
+  });
+
+  await auditLogService.logAdminAction({
+    adminId,
+    action: "PAYMENT_REFUNDED",
+    entityName: "Reservation",
+    entityId: reservation.id,
+    oldValue: successful,
+    newValue: { status: "REFUNDED" },
+  });
+  return reservationRepository.findById(reservationId);
+};
+
+module.exports = {
+  pay,
+  findAll,
+  refund,
+};

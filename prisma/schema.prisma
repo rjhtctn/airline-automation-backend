@@ -1,0 +1,257 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  PASSENGER
+  ADMIN
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum SeatClass {
+  ECONOMY
+  BUSINESS
+  FIRST_CLASS
+}
+
+enum FlightStatus {
+  SCHEDULED
+  DELAYED
+  CANCELLED
+  COMPLETED
+}
+
+enum ReservationStatus {
+  PENDING
+  PAID
+  CANCELLED
+  EXPIRED
+}
+
+enum TicketStatus {
+  ACTIVE
+  CANCELLED
+  USED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CREDIT_CARD
+  DEBIT_CARD
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESSFUL
+  FAILED
+  REFUNDED
+}
+
+enum NotificationType {
+  RESERVATION_CREATED
+  RESERVATION_EXPIRED
+  PAYMENT_SUCCESSFUL
+  TICKET_CREATED
+  FLIGHT_DELAYED
+  FLIGHT_CANCELLED
+  CHECKIN_COMPLETED
+  TICKET_CANCELLED
+}
+
+model User {
+  id               String            @id @default(uuid())
+  firstName        String
+  lastName         String
+  email            String            @unique
+  passwordHash     String
+  emailVerifiedAt  DateTime?
+  phoneNumber      String?
+  role             UserRole          @default(PASSENGER)
+  isActive         Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  passengerProfile PassengerProfile?
+  reservations     Reservation[]
+  tickets          Ticket[]
+  notifications    Notification[]
+  auditLogs        AuditLog[]        @relation("AdminAuditLogs")
+}
+
+model PassengerProfile {
+  id             String    @id @default(uuid())
+  userId         String    @unique
+  nationalId     String?
+  passportNumber String?
+  dateOfBirth    DateTime?
+  gender         Gender?
+  nationality    String?
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Airport {
+  id               String   @id @default(uuid())
+  airportName      String
+  airportCode      String   @unique
+  city             String
+  country          String
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  departureFlights Flight[] @relation("DepartureAirport")
+  arrivalFlights   Flight[] @relation("ArrivalAirport")
+}
+
+model Aircraft {
+  id                 String   @id @default(uuid())
+  model              String
+  registrationNumber String   @unique
+  seatCapacity       Int
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  seats              Seat[]
+  flights            Flight[]
+}
+
+model Seat {
+  id          String    @id @default(uuid())
+  aircraftId  String
+  seatNumber  String
+  seatClass   SeatClass @default(ECONOMY)
+  isActive    Boolean   @default(true)
+  aircraft    Aircraft  @relation(fields: [aircraftId], references: [id], onDelete: Cascade)
+  tickets     Ticket[]
+  checkIns    CheckIn[]
+
+  @@unique([aircraftId, seatNumber])
+}
+
+model Flight {
+  id                 String              @id @default(uuid())
+  flightNumber       String              @unique
+  departureAirportId String
+  arrivalAirportId   String
+  aircraftId         String
+  departureTime      DateTime
+  arrivalTime        DateTime
+  basePrice          Decimal             @db.Decimal(10, 2)
+  gate               String?
+  status             FlightStatus        @default(SCHEDULED)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  departureAirport   Airport             @relation("DepartureAirport", fields: [departureAirportId], references: [id])
+  arrivalAirport     Airport             @relation("ArrivalAirport", fields: [arrivalAirportId], references: [id])
+  aircraft           Aircraft            @relation(fields: [aircraftId], references: [id])
+  reservations       Reservation[]
+  tickets            Ticket[]
+  checkIns           CheckIn[]
+}
+
+model Reservation {
+  id                    String                 @id @default(uuid())
+  reservationCode       String                 @unique
+  userId                String
+  flightId              String
+  reservationDate       DateTime               @default(now())
+  expireDate            DateTime
+  status                ReservationStatus      @default(PENDING)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  user                  User                   @relation(fields: [userId], references: [id])
+  flight                Flight                 @relation(fields: [flightId], references: [id])
+  passengers            ReservationPassenger[]
+  tickets               Ticket[]
+  payments              Payment[]
+}
+
+model ReservationPassenger {
+  id             String      @id @default(uuid())
+  reservationId  String
+  firstName      String
+  lastName       String
+  nationalId     String?
+  passportNumber String?
+  dateOfBirth    DateTime?
+  gender         Gender?
+  reservation    Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+}
+
+model Ticket {
+  id                 String       @id @default(uuid())
+  ticketNumber       String       @unique
+  userId             String
+  flightId           String
+  reservationId      String
+  seatId             String?
+  passengerFirstName String
+  passengerLastName  String
+  price              Decimal      @db.Decimal(10, 2)
+  status             TicketStatus @default(ACTIVE)
+  isCheckedIn        Boolean      @default(false)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  user               User         @relation(fields: [userId], references: [id])
+  flight             Flight       @relation(fields: [flightId], references: [id])
+  reservation        Reservation  @relation(fields: [reservationId], references: [id])
+  seat               Seat?        @relation(fields: [seatId], references: [id])
+  checkIn            CheckIn?
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  reservationId     String
+  amount            Decimal       @db.Decimal(10, 2)
+  paymentMethod     PaymentMethod
+  status            PaymentStatus @default(PENDING)
+  transactionNumber String        @unique
+  paymentDate       DateTime      @default(now())
+  reservation       Reservation   @relation(fields: [reservationId], references: [id])
+}
+
+model CheckIn {
+  id                 String   @id @default(uuid())
+  ticketId           String   @unique
+  flightId           String
+  seatId             String
+  checkInDate        DateTime @default(now())
+  boardingPassNumber String   @unique
+  ticket             Ticket   @relation(fields: [ticketId], references: [id])
+  flight             Flight   @relation(fields: [flightId], references: [id])
+  seat               Seat     @relation(fields: [seatId], references: [id])
+
+  @@unique([flightId, seatId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      NotificationType
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  adminId    String
+  action     String
+  entityName String
+  entityId   String?
+  oldValue   Json?
+  newValue   Json?
+  createdAt  DateTime @default(now())
+  admin      User     @relation("AdminAuditLogs", fields: [adminId], references: [id])
+}
