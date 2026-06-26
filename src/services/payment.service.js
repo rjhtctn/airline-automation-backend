@@ -26,8 +26,14 @@ const pay = async ({ userId, reservationId, paymentMethod }) => {
     await paymentRepository.findSuccessfulByReservation(reservationId);
   if (existingPayment) throw new ApiError(409, "Bu rezervasyon zaten odenmis.");
 
-  const amount =
-    Number(reservation.flight.basePrice) * reservation.passengers.length;
+  const multiplier =
+    reservation.seatClass === "FIRST_CLASS"
+      ? 4
+      : reservation.seatClass === "BUSINESS"
+      ? 2.5
+      : 1;
+  const unitPrice = Number(reservation.flight.basePrice) * multiplier;
+  const amount = unitPrice * reservation.passengers.length;
 
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.create({
@@ -55,7 +61,8 @@ const pay = async ({ userId, reservationId, paymentMethod }) => {
           reservationId: reservation.id,
           passengerFirstName: passenger.firstName,
           passengerLastName: passenger.lastName,
-          price: reservation.flight.basePrice,
+          price: unitPrice,
+          seatClass: reservation.seatClass,
         },
       });
       tickets.push(ticket);

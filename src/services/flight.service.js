@@ -1,5 +1,6 @@
 const flightRepository = require("../repositories/flight.repository");
 const notificationRepository = require("../repositories/notification.repository");
+const reservationRepository = require("../repositories/reservation.repository");
 const auditLogService = require("./auditLog.service");
 const ApiError = require("../utils/ApiError");
 
@@ -110,6 +111,12 @@ const updateStatus = async (id, status, adminId) => {
 
 const remove = async (id, adminId) => {
   const oldValue = await findById(id);
+  
+  const activeReservations = await reservationRepository.countActiveSeatsForFlight(id);
+  if (activeReservations > 0) {
+    throw new ApiError(400, "Aktif rezervasyonu olan ucus silinemez.");
+  }
+
   const removed = await flightRepository.remove(id);
   await auditLogService.logAdminAction({
     adminId,

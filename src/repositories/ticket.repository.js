@@ -7,6 +7,7 @@ const includeRelations = {
   reservation: true,
   seat: true,
   checkIn: true,
+  user: true,
 };
 
 const findMine = (userId) =>

@@ -13,7 +13,9 @@ const validate = (schema) => (req, res, next) => {
       path: issue.path.join("."),
       message: issue.message,
     }));
-    return next(new ApiError(400, "Validation hatasi.", errors));
+    console.log("Validation Errors:", errors);
+    const detailedMessage = "Validation hatasi: " + errors.map(e => `${e.path}: ${e.message}`).join(", ");
+    return next(new ApiError(400, detailedMessage, errors));
   }
 
   if (result.data.body) req.body = result.data.body;

@@ -4,6 +4,7 @@ const validate = require("../middlewares/validate.middleware");
 const authMiddleware = require("../middlewares/auth.middleware");
 const roleMiddleware = require("../middlewares/role.middleware");
 const validation = require("../validations/reservation.validation");
+const strictRateLimit = require("../middlewares/rateLimit.middleware");
 
 router.post(
   "/",
@@ -28,6 +29,7 @@ router.get(
 router.delete(
   "/:id",
   authMiddleware,
+  strictRateLimit,
   validate(validation.idParam),
   controller.cancel,
 );

@@ -13,6 +13,27 @@ router.put(
   validate(validation.updateProfile),
   controller.updateProfile,
 );
+router.put(
+  "/profile/password",
+  authMiddleware,
+  validate(validation.updatePassword),
+  controller.updatePassword,
+);
+router.post(
+  "/profile/email/request",
+  authMiddleware,
+  rateLimit,
+  validate(validation.requestEmailChange),
+  controller.requestEmailChange,
+);
+router.post(
+  "/profile/email/confirm",
+  authMiddleware,
+  rateLimit,
+  validate(validation.confirmEmailChange),
+  controller.confirmEmailChange,
+);
+
 router.get("/", authMiddleware, roleMiddleware("ADMIN"), controller.listUsers);
 router.post(
   "/admins",

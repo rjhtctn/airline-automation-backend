@@ -34,6 +34,8 @@ const create = async ({ userId, ticketId, seatId }) => {
   const seat = await seatRepository.findById(seatId);
   if (!seat || seat.aircraftId !== ticket.flight.aircraftId)
     throw new ApiError(400, "Koltuk bu ucusun ucagina ait degil.");
+  if (seat.seatClass !== ticket.seatClass)
+    throw new ApiError(400, "Sadece biletinizin sinifina (" + ticket.seatClass + ") uygun bir koltuk secebilirsiniz.");
   const existingSeat = await checkinRepository.findByFlightSeat(
     ticket.flightId,
     seatId,

@@ -2,7 +2,13 @@ const prisma = require("../config/prisma");
 
 const includeRelations = {
   ticket: true,
-  flight: true,
+  flight: {
+    include: {
+      departureAirport: true,
+      arrivalAirport: true,
+      aircraft: true,
+    },
+  },
   seat: true,
 };
 

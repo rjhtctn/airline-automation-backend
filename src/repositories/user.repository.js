@@ -91,6 +91,13 @@ const updateProfile = (id, data) =>
     select: publicSelect,
   });
 
+const updateEmail = (id, email) =>
+  prisma.user.update({
+    where: { id },
+    data: { email },
+    select: publicSelect,
+  });
+
 const list = () =>
   prisma.user.findMany({
     orderBy: { createdAt: "desc" },
@@ -126,6 +133,7 @@ module.exports = {
   createPassenger,
   createAdmin,
   updateProfile,
+  updateEmail,
   list,
   updateStatus,
   markEmailVerified,

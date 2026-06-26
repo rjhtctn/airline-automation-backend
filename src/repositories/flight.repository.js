@@ -4,6 +4,15 @@ const includeRelations = {
   departureAirport: true,
   arrivalAirport: true,
   aircraft: true,
+  _count: {
+    select: {
+      tickets: {
+        where: {
+          status: { in: ["ACTIVE", "USED"] },
+        },
+      },
+    },
+  },
 };
 
 const findMany = () =>
@@ -23,7 +32,11 @@ const search = ({ departureAirportId, arrivalAirportId, departureDate }) => {
     const start = new Date(departureDate);
     const end = new Date(start);
     end.setDate(end.getDate() + 1);
-    where.departureTime = { gte: start, lt: end };
+    
+    const now = new Date();
+    where.departureTime = { gte: start > now ? start : now, lt: end };
+  } else {
+    where.departureTime = { gte: new Date() };
   }
 
   return prisma.flight.findMany({
@@ -66,16 +79,18 @@ const findAircraftOverlap = ({
   departureTime,
   arrivalTime,
   excludeFlightId,
-}) =>
-  prisma.flight.findFirst({
-    where: {
-      aircraftId,
-      id: excludeFlightId ? { not: excludeFlightId } : undefined,
-      status: { notIn: ["CANCELLED", "COMPLETED"] },
-      departureTime: { lt: arrivalTime },
-      arrivalTime: { gt: departureTime },
-    },
-  });
+}) => {
+  const where = {
+    aircraftId,
+    status: { notIn: ["CANCELLED", "COMPLETED"] },
+    departureTime: { lt: arrivalTime },
+    arrivalTime: { gt: departureTime },
+  };
+  if (excludeFlightId) {
+    where.id = { not: excludeFlightId };
+  }
+  return prisma.flight.findFirst({ where });
+};
 
 const findPassengersForNotification = (flightId) =>
   prisma.reservation.findMany({

@@ -10,13 +10,31 @@ const includeRelations = {
   payments: true,
 };
 
-const createWithPassengers = (data) =>
+const createWithPassengers = (data, seatCapacity) =>
   prisma.$transaction(async (tx) => {
+    // Atomic kapasite kontrolü
+    const reservedSeats = await tx.reservationPassenger.count({
+      where: {
+        reservation: {
+          flightId: data.flightId,
+          status: { in: ["PENDING", "PAID"] },
+        },
+      },
+    });
+
+    if (reservedSeats + data.passengers.length > seatCapacity) {
+      const error = new Error("Yolcu sayisi bos koltuk sayisindan fazla olamaz.");
+      error.isOperational = true;
+      error.statusCode = 400;
+      throw error;
+    }
+
     const reservation = await tx.reservation.create({
       data: {
         reservationCode: data.reservationCode,
         userId: data.userId,
         flightId: data.flightId,
+        seatClass: data.seatClass || "ECONOMY",
         expireDate: data.expireDate,
         passengers: { createMany: { data: data.passengers } },
       },
@@ -33,7 +51,7 @@ const createWithPassengers = (data) =>
     });
 
     return reservation;
-  });
+  }, { isolationLevel: 'Serializable' });
 
 const findById = (id) =>
   prisma.reservation.findUnique({
@@ -67,6 +85,15 @@ const updateStatus = (id, status) =>
     include: includeRelations,
   });
 
+const findActiveByUserAndFlight = (userId, flightId) =>
+  prisma.reservation.findFirst({
+    where: {
+      userId,
+      flightId,
+      status: { in: ["PENDING", "PAID"] },
+    },
+  });
+
 const countActiveSeatsForFlight = (flightId) =>
   prisma.reservationPassenger.count({
     where: {
@@ -85,4 +112,5 @@ module.exports = {
   findAll,
   updateStatus,
   countActiveSeatsForFlight,
+  findActiveByUserAndFlight,
 };

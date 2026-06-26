@@ -8,7 +8,7 @@ const payload = z.object({
   departureTime: z.string().min(1),
   arrivalTime: z.string().min(1),
   basePrice: z.number().positive(),
-  gate: z.string().optional(),
+  gate: z.string().nullable().optional(),
   status: z.enum(["SCHEDULED", "DELAYED", "CANCELLED", "COMPLETED"]).optional(),
 });
 

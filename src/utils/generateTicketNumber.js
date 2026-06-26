@@ -1,4 +1,7 @@
-const randomPart = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+const crypto = require("crypto");
+
+const randomPart = () =>
+  crypto.randomBytes(3).toString("hex").toUpperCase();
 
 const formatDate = (date = new Date()) => {
   const year = date.getFullYear();

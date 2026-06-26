@@ -45,10 +45,28 @@ const updateStatus = asyncHandler(async (req, res) =>
   ),
 );
 
+const requestEmailChange = asyncHandler(async (req, res) => {
+  await userService.requestEmailChange(req.user.id, req.body.newEmail);
+  return ApiResponse.success(res, null, "Dogrulama kodu e-posta adresine gonderildi.");
+});
+
+const confirmEmailChange = asyncHandler(async (req, res) => {
+  const updatedUser = await userService.confirmEmailChange(req.user.id, req.body.otp);
+  return ApiResponse.success(res, toUserDto(updatedUser), "E-posta adresiniz basariyla guncellendi.");
+});
+
+const updatePassword = asyncHandler(async (req, res) => {
+  await userService.changePassword(req.user.id, req.body.oldPassword, req.body.newPassword);
+  return ApiResponse.success(res, null, "Sifreniz basariyla guncellendi.");
+});
+
 module.exports = {
   getProfile,
   updateProfile,
   listUsers,
   createAdmin,
   updateStatus,
+  requestEmailChange,
+  confirmEmailChange,
+  updatePassword,
 };

@@ -6,25 +6,29 @@ const { addMinutes } = require("../utils/dateUtils");
 const generateCode = require("../utils/generateCode");
 const ApiError = require("../utils/ApiError");
 
-const create = async ({ userId, flightId, passengers }) => {
+const create = async ({ userId, flightId, seatClass, passengers }) => {
   const flight = await flightRepository.findById(flightId);
   if (!flight) throw new ApiError(404, "Ucus bulunamadi.");
   if (!["SCHEDULED", "DELAYED"].includes(flight.status))
     throw new ApiError(400, "Bu ucusa rezervasyon yapilamaz.");
 
-  const reservedSeats =
-    await reservationRepository.countActiveSeatsForFlight(flightId);
-  if (reservedSeats + passengers.length > flight.aircraft.seatCapacity) {
-    throw new ApiError(400, "Yolcu sayisi bos koltuk sayisindan fazla olamaz.");
+  if (flight.departureTime < new Date()) {
+    throw new ApiError(400, "Kalkmis ucusa rezervasyon yapilamaz.");
+  }
+
+  const existing = await reservationRepository.findActiveByUserAndFlight(userId, flightId);
+  if (existing) {
+    throw new ApiError(409, "Bu ucus icin zaten aktif bir rezervasyonunuz bulunuyor.");
   }
 
   const reservation = await reservationRepository.createWithPassengers({
     reservationCode: generateCode("RSV"),
     userId,
     flightId,
+    seatClass,
     expireDate: addMinutes(new Date(), 30),
     passengers,
-  });
+  }, flight.aircraft.seatCapacity);
 
   try {
     await reservationQueue.add(
@@ -61,8 +65,8 @@ const findByCode = async ({ reservationCode, user }) => {
 
 const cancel = async ({ id, user }) => {
   const reservation = await findById({ id, user });
-  if (!["PENDING", "PAID"].includes(reservation.status))
-    throw new ApiError(400, "Bu rezervasyon iptal edilemez.");
+  if (reservation.status !== "PENDING")
+    throw new ApiError(400, "Sadece bekleyen rezervasyonlar iptal edilebilir. Odenmis rezervasyonlar icin bilet iptali yapin.");
   return reservationRepository.updateStatus(id, "CANCELLED");
 };
 

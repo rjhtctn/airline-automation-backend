@@ -4,14 +4,13 @@ const updateProfile = z.object({
   body: z.object({
     firstName: z.string().min(2).optional(),
     lastName: z.string().min(2).optional(),
-    phoneNumber: z.string().optional(),
+    phoneNumber: z.string().nullable().optional(),
     passengerProfile: z
       .object({
-        nationalId: z.string().optional(),
-        passportNumber: z.string().optional(),
-        dateOfBirth: z.coerce.date().optional(),
-        gender: z.enum(["MALE", "FEMALE", "OTHER"]).optional(),
-        nationality: z.string().optional(),
+        nationalId: z.string().nullable().optional(),
+        dateOfBirth: z.coerce.date().nullable().optional(),
+        gender: z.enum(["MALE", "FEMALE", "OTHER"]).nullable().optional(),
+        nationality: z.string().nullable().optional(),
       })
       .optional(),
   }),
@@ -34,8 +33,30 @@ const createAdmin = z.object({
   }),
 });
 
+const requestEmailChange = z.object({
+  body: z.object({
+    newEmail: z.email(),
+  }),
+});
+
+const confirmEmailChange = z.object({
+  body: z.object({
+    otp: z.string().min(6),
+  }),
+});
+
+const updatePassword = z.object({
+  body: z.object({
+    oldPassword: z.string().min(6),
+    newPassword: z.string().min(6),
+  }),
+});
+
 module.exports = {
   updateProfile,
   updateStatus,
   createAdmin,
+  requestEmailChange,
+  confirmEmailChange,
+  updatePassword,
 };

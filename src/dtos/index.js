@@ -5,7 +5,6 @@ const toPassengerProfileDto = (profile) => {
   return pickDefined({
     id: profile.id,
     nationalId: profile.nationalId,
-    passportNumber: profile.passportNumber,
     dateOfBirth: toIsoDate(profile.dateOfBirth),
     gender: profile.gender,
     nationality: profile.nationality,
@@ -117,6 +116,10 @@ const toFlightDto = (flight) => {
           seatCapacity: flight.aircraft.seatCapacity,
         })
       : undefined,
+    availableSeatCount:
+      flight.aircraft && flight._count
+        ? flight.aircraft.seatCapacity - (flight._count.tickets || 0)
+        : undefined,
     departureTime: toIsoDate(flight.departureTime),
     arrivalTime: toIsoDate(flight.arrivalTime),
     basePrice: toNumber(flight.basePrice),
@@ -134,7 +137,6 @@ const toReservationPassengerDto = (passenger) => {
     firstName: passenger.firstName,
     lastName: passenger.lastName,
     nationalId: passenger.nationalId,
-    passportNumber: passenger.passportNumber,
     dateOfBirth: toIsoDate(passenger.dateOfBirth),
     gender: passenger.gender,
   });
@@ -173,11 +175,13 @@ const toTicketDto = (ticket) => {
     passengerFirstName: ticket.passengerFirstName,
     passengerLastName: ticket.passengerLastName,
     price: toNumber(ticket.price),
+    seatClass: ticket.seatClass,
     status: ticket.status,
     isCheckedIn: ticket.isCheckedIn,
     createdAt: toIsoDate(ticket.createdAt),
     updatedAt: toIsoDate(ticket.updatedAt),
     flight: toFlightDto(ticket.flight),
+    user: ticket.user ? toUserDto(ticket.user) : undefined,
     reservation: ticket.reservation
       ? pickDefined({
           id: ticket.reservation.id,
@@ -206,6 +210,7 @@ const toReservationDto = (reservation) => {
     reservationDate: toIsoDate(reservation.reservationDate),
     expireDate: toIsoDate(reservation.expireDate),
     status: reservation.status,
+    seatClass: reservation.seatClass,
     createdAt: toIsoDate(reservation.createdAt),
     updatedAt: toIsoDate(reservation.updatedAt),
     user: toUserDto(reservation.user),

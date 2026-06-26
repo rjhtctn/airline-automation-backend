@@ -31,21 +31,29 @@ const getTransporter = () => {
         env.smtpUser && env.smtpPass
           ? { user: env.smtpUser, pass: env.smtpPass }
           : undefined,
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 10000,
     });
   }
   return transporter;
 };
 
 const sendMail = async ({ to, subject, text, html, type }) => {
-  const info = await getTransporter().sendMail({
-    from: env.mailFrom,
-    to,
-    subject,
-    text,
-    html,
-  });
-  logger.info("Email gonderildi.", { type, to, messageId: info.messageId });
-  return info;
+  try {
+    const info = await getTransporter().sendMail({
+      from: env.mailFrom,
+      to,
+      subject,
+      text,
+      html,
+    });
+    logger.info("Email gonderildi.", { type, to, messageId: info.messageId });
+    return info;
+  } catch (error) {
+    logger.error("Email gonderim hatasi:", error);
+    throw new ApiError(500, "E-posta gönderilirken bir sorun oluştu. Lütfen daha sonra tekrar deneyin.");
+  }
 };
 
 const sendEmailVerification = ({ to, fullName, otp }) => {
@@ -58,13 +66,13 @@ const sendEmailVerification = ({ to, fullName, otp }) => {
       `Merhaba ${fullName || ""}`.trim(),
       "Airline Automation hesabinizi kullanmak icin email adresinizi dogrulayin.",
       `Dogrulama kodunuz: ${otp}`,
-      "Bu kod 10 dakika gecerlidir.",
+      "Bu kod 1 dakika gecerlidir.",
     ].join("\n\n"),
     html: `
       <p>Merhaba ${safeName}</p>
       <p>Airline Automation hesabinizi kullanmak icin email adresinizi dogrulayin.</p>
       <p>Dogrulama kodunuz: <strong>${otp}</strong></p>
-      <p>Bu kod 10 dakika gecerlidir.</p>
+      <p>Bu kod 1 dakika gecerlidir.</p>
     `,
   });
 };
@@ -79,13 +87,13 @@ const sendPasswordReset = ({ to, fullName, otp }) => {
       `Merhaba ${fullName || ""}`.trim(),
       "Sifrenizi sifirlamak icin asagidaki kod ile yeni sifrenizi belirleyin.",
       `Sifre sifirlama kodunuz: ${otp}`,
-      "Bu kod 10 dakika gecerlidir. Talebi siz baslatmadiysaniz bu emaili yok sayabilirsiniz.",
+      "Bu kod 1 dakika gecerlidir. Talebi siz baslatmadiysaniz bu emaili yok sayabilirsiniz.",
     ].join("\n\n"),
     html: `
       <p>Merhaba ${safeName}</p>
       <p>Sifrenizi sifirlamak icin asagidaki kod ile yeni sifrenizi belirleyin.</p>
       <p>Sifre sifirlama kodunuz: <strong>${otp}</strong></p>
-      <p>Bu kod 10 dakika gecerlidir. Talebi siz baslatmadiysaniz bu emaili yok sayabilirsiniz.</p>
+      <p>Bu kod 1 dakika gecerlidir. Talebi siz baslatmadiysaniz bu emaili yok sayabilirsiniz.</p>
     `,
   });
 };

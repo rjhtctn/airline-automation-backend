@@ -55,6 +55,11 @@ const sales = async ({ startDate, endDate }) => {
   const payments = await prisma.payment.findMany({
     where,
     orderBy: { paymentDate: "desc" },
+    include: {
+      reservation: {
+        include: { user: true },
+      },
+    },
   });
   const successful = payments.filter(
     (payment) => payment.status === "SUCCESSFUL",

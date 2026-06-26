@@ -117,10 +117,11 @@ const main = async () => {
   ]);
 
   const flights = [
-    ["TK1001", "IST", "ESB", airbus.id, 20, 9, 10, "A1", 2200],
-    ["TK1002", "ESB", "IST", airbus.id, 21, 15, 16, "B2", 2200],
-    ["TK2001", "IST", "ADB", boeing.id, 22, 11, 12, "C3", 2600],
-    ["TK3001", "IST", "AYT", boeing.id, 23, 13, 14, "D4", 2800],
+    // 20 yerine 1 gün sonra, 21 yerine 2 gün sonra gibi...
+    ["TK1001", "IST", "ESB", airbus.id, 1, 9, 10, "A1", 2200],
+    ["TK1002", "ESB", "IST", airbus.id, 1, 15, 16, "B2", 2200],
+    ["TK2001", "IST", "ADB", boeing.id, 1, 11, 12, "C3", 2600],
+    ["TK3001", "IST", "AYT", boeing.id, 1, 13, 14, "D4", 2800],
   ];
 
   for (const [
