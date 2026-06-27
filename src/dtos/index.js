@@ -139,6 +139,7 @@ const toReservationPassengerDto = (passenger) => {
     nationalId: passenger.nationalId,
     dateOfBirth: toIsoDate(passenger.dateOfBirth),
     gender: passenger.gender,
+    seatClass: passenger.seatClass,
   });
 };
 

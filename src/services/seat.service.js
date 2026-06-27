@@ -42,12 +42,18 @@ const getAvailableByFlight = async (flightId) => {
   });
 };
 
-const lock = async ({ flightId, seatId, userId }) => {
+const lock = async ({ flightId, seatId, userId, ticketSeatClass }) => {
   const flight = await seatRepository.findFlightWithSeats(flightId);
   if (!flight) throw new ApiError(404, "Ucus bulunamadi.");
   const seat = await seatRepository.findById(seatId);
   if (!seat || seat.aircraftId !== flight.aircraftId)
     throw new ApiError(400, "Koltuk bu ucusun ucagina ait degil.");
+
+  if (ticketSeatClass && seat.seatClass !== ticketSeatClass)
+    throw new ApiError(
+      400,
+      `Biletiniz ${ticketSeatClass} sinifinda. Lutfen bu sinifa ait bir koltuk secin.`,
+    );
 
   const occupied = await seatRepository.findOccupiedByFlightId(flightId);
   if (occupied.some((item) => item.seatId === seatId))

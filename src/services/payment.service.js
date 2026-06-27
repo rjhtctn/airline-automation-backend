@@ -6,6 +6,9 @@ const auditLogService = require("./auditLog.service");
 const generateTicketNumber = require("../utils/generateTicketNumber");
 const ApiError = require("../utils/ApiError");
 
+console.log("=== PRISMA CLIENT PATH ===", require.resolve("@prisma/client"));
+console.log("=== PRISMA CLIENT KEYS ===", Object.keys(prisma));
+
 const transactionNumber = () =>
   `TXN-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
@@ -26,6 +29,7 @@ const pay = async ({ userId, reservationId, paymentMethod }) => {
     await paymentRepository.findSuccessfulByReservation(reservationId);
   if (existingPayment) throw new ApiError(409, "Bu rezervasyon zaten odenmis.");
 
+<<<<<<< HEAD
   const multiplier =
     reservation.seatClass === "FIRST_CLASS"
       ? 4
@@ -34,6 +38,10 @@ const pay = async ({ userId, reservationId, paymentMethod }) => {
       : 1;
   const unitPrice = Number(reservation.flight.basePrice) * multiplier;
   const amount = unitPrice * reservation.passengers.length;
+=======
+  const basePrice = Number(reservation.flight.basePrice);
+  const amount = basePrice * reservation.passengers.length;
+>>>>>>> 8b97e9d (refactor: update database schema, repository layers, and business logic for airline automation)
 
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.create({
@@ -61,8 +69,12 @@ const pay = async ({ userId, reservationId, paymentMethod }) => {
           reservationId: reservation.id,
           passengerFirstName: passenger.firstName,
           passengerLastName: passenger.lastName,
+<<<<<<< HEAD
           price: unitPrice,
           seatClass: reservation.seatClass,
+=======
+          price: basePrice,
+>>>>>>> 8b97e9d (refactor: update database schema, repository layers, and business logic for airline automation)
         },
       });
       tickets.push(ticket);

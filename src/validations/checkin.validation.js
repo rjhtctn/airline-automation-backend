@@ -4,6 +4,7 @@ const create = z.object({
   body: z.object({
     ticketId: id,
     seatId: id,
+    paymentMethod: z.enum(["CREDIT_CARD", "DEBIT_CARD", "BANK_TRANSFER"]).optional(),
   }),
 });
 

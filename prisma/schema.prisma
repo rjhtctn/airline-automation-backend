@@ -92,7 +92,6 @@ model PassengerProfile {
   id             String    @id @default(uuid())
   userId         String    @unique
   nationalId     String?
-  passportNumber String?
   dateOfBirth    DateTime?
   gender         Gender?
   nationality    String?
@@ -173,6 +172,10 @@ model Reservation {
   passengers            ReservationPassenger[]
   tickets               Ticket[]
   payments              Payment[]
+
+  @@index([userId])
+  @@index([flightId])
+  @@index([status])
 }
 
 model ReservationPassenger {
@@ -181,10 +184,11 @@ model ReservationPassenger {
   firstName      String
   lastName       String
   nationalId     String?
-  passportNumber String?
   dateOfBirth    DateTime?
   gender         Gender?
   reservation    Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  @@index([reservationId])
 }
 
 model Ticket {
@@ -197,6 +201,7 @@ model Ticket {
   passengerFirstName String
   passengerLastName  String
   price              Decimal      @db.Decimal(10, 2)
+  seatClass          SeatClass    @default(ECONOMY)
   status             TicketStatus @default(ACTIVE)
   isCheckedIn        Boolean      @default(false)
   createdAt          DateTime     @default(now())
@@ -206,6 +211,10 @@ model Ticket {
   reservation        Reservation  @relation(fields: [reservationId], references: [id])
   seat               Seat?        @relation(fields: [seatId], references: [id])
   checkIn            CheckIn?
+
+  @@index([userId])
+  @@index([flightId])
+  @@index([reservationId])
 }
 
 model Payment {
@@ -217,6 +226,9 @@ model Payment {
   transactionNumber String        @unique
   paymentDate       DateTime      @default(now())
   reservation       Reservation   @relation(fields: [reservationId], references: [id])
+
+  @@index([reservationId])
+  @@index([status])
 }
 
 model CheckIn {
@@ -242,6 +254,9 @@ model Notification {
   isRead    Boolean          @default(false)
   createdAt DateTime         @default(now())
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
 }
 
 model AuditLog {

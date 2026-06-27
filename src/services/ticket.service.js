@@ -6,6 +6,12 @@ const findMine = (userId) => ticketRepository.findMine(userId);
 
 const findAll = () => ticketRepository.findAll();
 
+const findById = async (id) => {
+  const ticket = await ticketRepository.findById(id);
+  if (!ticket) throw new ApiError(404, "Bilet bulunamadi.");
+  return ticket;
+};
+
 const findByTicketNumber = async ({ ticketNumber, user }) => {
   const ticket = await ticketRepository.findByTicketNumber(ticketNumber);
   if (!ticket) throw new ApiError(404, "Bilet bulunamadi.");
@@ -46,6 +52,7 @@ const cancel = async ({ id, user }) => {
 module.exports = {
   findMine,
   findAll,
+  findById,
   findByTicketNumber,
   cancel,
 };

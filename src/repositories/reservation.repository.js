@@ -36,7 +36,7 @@ const createWithPassengers = (data, seatCapacity) =>
         flightId: data.flightId,
         seatClass: data.seatClass || "ECONOMY",
         expireDate: data.expireDate,
-        passengers: { createMany: { data: data.passengers } },
+        passengers: { create: data.passengers },
       },
       include: includeRelations,
     });

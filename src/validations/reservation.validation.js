@@ -12,7 +12,10 @@ const create = z.object({
   body: z.object({
     flightId: id,
     passengers: z.array(passenger).min(1).max(9),
+<<<<<<< HEAD
     seatClass: z.enum(["ECONOMY", "BUSINESS", "FIRST_CLASS"]).optional(),
+=======
+>>>>>>> 8b97e9d (refactor: update database schema, repository layers, and business logic for airline automation)
   }),
 });
 
